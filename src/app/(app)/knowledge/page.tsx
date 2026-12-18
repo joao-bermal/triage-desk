@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 
+import { getLang } from '@/lib/i18n-server';
 import { requireUser } from '@/lib/supabase/server';
 
 import { PolicyEditor } from './PolicyEditor';
 
-export const metadata: Metadata = { title: 'Knowledge' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLang();
+  return { title: t({ en: 'Knowledge', pt: 'Políticas' }) };
+}
 
 export default async function KnowledgePage() {
   const { supabase, user } = await requireUser();
+  const { lang, t } = await getLang();
   const [{ data: policies }, { data: brands }, { data: roles }] = await Promise.all([
     supabase.from('policies').select('id, brand_id, slug, title, body, updated_at').order('slug'),
     supabase.from('brands').select('id, name').order('name'),
@@ -17,9 +22,12 @@ export default async function KnowledgePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Knowledge</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t({ en: 'Knowledge', pt: 'Políticas' })}</h1>
       <p className="mt-1 text-sm text-stone-500">
-        The policy specialist answers only from these texts. Admins can edit them; agents can read them. Row Level Security enforces both.
+        {t({
+          en: 'The policy specialist answers only from these texts. Admins can edit them; agents can read them. Row Level Security enforces both.',
+          pt: 'O especialista em políticas responde só com base nestes textos, que ficam em inglês porque a loja vende para os EUA. Admins editam, atendentes leem, e o Row Level Security garante as duas coisas.',
+        })}
       </p>
       {(brands ?? []).map((b) => (
         <section key={b.id} className="mt-8">
@@ -28,7 +36,7 @@ export default async function KnowledgePage() {
             {(policies ?? [])
               .filter((p) => p.brand_id === b.id)
               .map((p) => (
-                <PolicyEditor key={p.id} policy={p} canEdit={isAdmin.has(b.id)} />
+                <PolicyEditor key={p.id} policy={p} canEdit={isAdmin.has(b.id)} lang={lang} />
               ))}
           </div>
         </section>

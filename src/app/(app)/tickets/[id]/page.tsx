@@ -3,18 +3,23 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { LiveRefresh } from '@/components/LiveRefresh';
+import { getLang } from '@/lib/i18n-server';
 import { createClient } from '@/lib/supabase/server';
-import { categoryLabel, PRIORITY_STYLE, STATUS_LABEL, STATUS_STYLE, TICKET_COLUMNS, timeAgo, type Ticket } from '@/lib/tickets';
+import { categoryLabel, eventLabel, PRIORITY_LABEL, PRIORITY_STYLE, sentimentLabel, STATUS_LABEL, STATUS_STYLE, TICKET_COLUMNS, timeAgo, type Ticket } from '@/lib/tickets';
 
 import { ReviewPanel } from './ReviewPanel';
 
-export const metadata: Metadata = { title: 'Ticket' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLang();
+  return { title: t({ en: 'Ticket', pt: 'Mensagem' }) };
+}
 
 type ToolCall = { name: string; ms: number; error?: string };
 
 export default async function TicketPage({ params }: PageProps<'/tickets/[id]'>) {
   const { id } = await params;
   const supabase = await createClient();
+  const { lang, t: tr, locale } = await getLang();
 
   // RLS: a ticket from another brand simply does not exist for this user.
   const { data } = await supabase.from('tickets').select(TICKET_COLUMNS).eq('id', id).maybeSingle();
@@ -37,68 +42,68 @@ export default async function TicketPage({ params }: PageProps<'/tickets/[id]'>)
     <div>
       <LiveRefresh />
       <Link href="/inbox" className="text-sm text-stone-500 hover:text-stone-900">
-        ← Inbox
+        ← {tr({ en: 'Inbox', pt: 'Caixa de entrada' })}
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        <span className={`rounded-full px-2 py-0.5 font-medium ${STATUS_STYLE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
+        <span className={`rounded-full px-2 py-0.5 font-medium ${STATUS_STYLE[t.status]}`}>{STATUS_LABEL[t.status][lang]}</span>
         <span className="text-stone-500">{brand?.name}</span>
-        <span className="text-stone-500">{categoryLabel(t.category)}</span>
-        {t.priority && <span className={`capitalize ${PRIORITY_STYLE[t.priority]}`}>{t.priority} priority</span>}
+        <span className="text-stone-500">{categoryLabel(t.category, lang)}</span>
+        {t.priority && <span className={PRIORITY_STYLE[t.priority]}>{tr({ en: 'Priority', pt: 'Prioridade' })}: {PRIORITY_LABEL[t.priority][lang].toLowerCase()}</span>}
       </div>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{t.subject || '(no subject)'}</h1>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{t.subject || tr({ en: '(no subject)', pt: '(sem assunto)' })}</h1>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <section className="flex flex-col gap-6">
           <div className="rounded-xl border border-stone-200 bg-white p-5">
             <p className="text-sm text-stone-500">
-              {t.customer_name} &lt;{t.customer_email}&gt; · {timeAgo(t.received_at)}
+              {t.customer_name} &lt;{t.customer_email}&gt; · {timeAgo(t.received_at, lang)}
             </p>
             <p className="mt-3 whitespace-pre-wrap leading-relaxed">{t.body}</p>
           </div>
 
-          <ReviewPanel ticketId={t.id} initialReply={t.final_reply ?? t.draft_reply ?? ''} editable={editable} status={t.status} />
+          <ReviewPanel ticketId={t.id} initialReply={t.final_reply ?? t.draft_reply ?? ''} editable={editable} status={t.status} lang={lang} />
         </section>
 
         <aside className="flex flex-col gap-6">
           <div className="rounded-xl border border-stone-200 bg-white p-5">
-            <h2 className="text-sm font-semibold">AI triage</h2>
+            <h2 className="text-sm font-semibold">{tr({ en: 'AI triage', pt: 'Triagem da IA' })}</h2>
             {t.triaged_at ? (
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                <dt className="text-stone-500">Summary</dt>
+                <dt className="text-stone-500">{tr({ en: 'Summary', pt: 'Resumo' })}</dt>
                 <dd>{t.summary}</dd>
-                <dt className="text-stone-500">Confidence</dt>
+                <dt className="text-stone-500">{tr({ en: 'Confidence', pt: 'Confiança' })}</dt>
                 <dd>{Math.round((t.confidence ?? 0) * 100)}%</dd>
-                <dt className="text-stone-500">Sentiment</dt>
-                <dd className="capitalize">{t.sentiment}</dd>
+                <dt className="text-stone-500">{tr({ en: 'Sentiment', pt: 'Sentimento' })}</dt>
+                <dd>{sentimentLabel(t.sentiment, lang)}</dd>
                 {t.needs_human_reason && (
                   <>
-                    <dt className="text-amber-700">Needs a human</dt>
+                    <dt className="text-amber-700">{tr({ en: 'Needs a human', pt: 'Precisa de uma pessoa' })}</dt>
                     <dd className="text-amber-800">{t.needs_human_reason}</dd>
                   </>
                 )}
                 {note && (
                   <>
-                    <dt className="text-stone-500">Agent note</dt>
+                    <dt className="text-stone-500">{tr({ en: 'Agent note', pt: 'Nota do agente' })}</dt>
                     <dd className="text-stone-700">{note}</dd>
                   </>
                 )}
-                <dt className="text-stone-500">Tools used</dt>
+                <dt className="text-stone-500">{tr({ en: 'Tools used', pt: 'Ferramentas usadas' })}</dt>
                 <dd>
-                  {tools.length ? tools.map((c) => `${c.name.replaceAll('_', ' ')}${c.error ? ' (failed)' : ''}`).join(', ') : 'none'}
+                  {tools.length ? tools.map((c) => `${c.name.replaceAll('_', ' ')}${c.error ? tr({ en: ' (failed)', pt: ' (falhou)' }) : ''}`).join(', ') : tr({ en: 'none', pt: 'nenhuma' })}
                 </dd>
-                <dt className="text-stone-500">Run</dt>
+                <dt className="text-stone-500">{tr({ en: 'Run', pt: 'Execução' })}</dt>
                 <dd className="text-stone-600">
-                  {t.triage_model} · {((t.triage_ms ?? 0) / 1000).toFixed(1)} s · {(t.triage_input_tokens ?? 0).toLocaleString()} in / {(t.triage_output_tokens ?? 0).toLocaleString()} out tokens
+                  {t.triage_model} · {((t.triage_ms ?? 0) / 1000).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s · {(t.triage_input_tokens ?? 0).toLocaleString(locale)} {tr({ en: 'in', pt: 'de entrada' })} / {(t.triage_output_tokens ?? 0).toLocaleString(locale)} {tr({ en: 'out tokens', pt: 'tokens de saída' })}
                 </dd>
               </dl>
             ) : (
-              <p className="mt-3 text-sm text-stone-500">Waiting for the agent.</p>
+              <p className="mt-3 text-sm text-stone-500">{tr({ en: 'Waiting for the agent.', pt: 'Aguardando o agente.' })}</p>
             )}
           </div>
 
           {order && (
             <div className="rounded-xl border border-stone-200 bg-white p-5 text-sm">
-              <h2 className="font-semibold">Order {order.order_number}</h2>
+              <h2 className="font-semibold">{tr({ en: 'Order', pt: 'Pedido' })} {order.order_number}</h2>
               <p className="mt-2 capitalize">{String(order.status).replaceAll('_', ' ')}</p>
               <ul className="mt-2 text-stone-600">
                 {(order.items as { title: string; qty: number }[]).map((i) => (
@@ -109,20 +114,20 @@ export default async function TicketPage({ params }: PageProps<'/tickets/[id]'>)
               </ul>
               {order.tracking_url && (
                 <a href={order.tracking_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sky-700 underline">
-                  Tracking
+                  {tr({ en: 'Tracking', pt: 'Rastreamento' })}
                 </a>
               )}
             </div>
           )}
 
           <div className="rounded-xl border border-stone-200 bg-white p-5 text-sm">
-            <h2 className="font-semibold">History</h2>
+            <h2 className="font-semibold">{tr({ en: 'History', pt: 'Histórico' })}</h2>
             <ol className="mt-3 flex flex-col gap-2 text-stone-600">
               {(events ?? []).map((e, i) => (
                 <li key={i} className="flex justify-between gap-4">
-                  <span className="capitalize">{e.type.replaceAll('_', ' ')}</span>
+                  <span>{eventLabel(e.type, lang)}</span>
                   <span className="text-stone-400">
-                    {e.actor.length > 20 ? 'staff' : e.actor} · {timeAgo(e.created_at)}
+                    {e.actor.length > 20 ? tr({ en: 'staff', pt: 'equipe' }) : e.actor} · {timeAgo(e.created_at, lang)}
                   </span>
                 </li>
               ))}

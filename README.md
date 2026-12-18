@@ -26,7 +26,7 @@ By design, the agent never acts in the store (refunds, address changes) and noth
 1. An email parser, contact form or `scripts/send-demo-messages.mjs` posts the message to the **n8n** inbound webhook.
 2. n8n stores it through an idempotent RPC and calls the **triage edge function**.
 3. The **orchestrator** (Claude Opus 5.5) reads the message, looks up the order, and asks the **policy** and **product** specialists, each a sub-agent that sees only its own source. It returns a structured triage record: category, priority, sentiment, summary, confidence, whether a human is needed and why, and a draft reply in the brand voice.
-4. The **dashboard** updates live (Supabase Realtime). Staff edit and approve, or escalate.
+4. The **dashboard** updates live (Supabase Realtime). Staff edit and approve, or escalate. The interface is in English by default with a Portuguese option (EN/PT toggle, stored in the `lang` cookie); ticket content stays in the language the customer wrote in, and the agent replies in that language.
 5. Approval fires a Postgres trigger (`pg_net`) that calls the n8n **send** workflow, which emails the reply and marks the ticket sent.
 6. A **Shopify** workflow keeps orders in sync (HMAC verified), a **backlog sweep** retries anything stuck, and an **error workflow** records failures.
 

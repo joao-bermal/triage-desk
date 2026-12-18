@@ -2,11 +2,14 @@
 
 import { useState, useTransition } from 'react';
 
+import { LOCALE, type L, type Lang } from '@/lib/i18n';
+
 import { updatePolicy } from './actions';
 
 type Policy = { id: string; title: string; body: string; updated_at: string };
 
-export function PolicyEditor({ policy, canEdit }: { policy: Policy; canEdit: boolean }) {
+export function PolicyEditor({ policy, canEdit, lang }: { policy: Policy; canEdit: boolean; lang: Lang }) {
+  const t = (v: L) => v[lang];
   const [body, setBody] = useState(policy.body);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -15,7 +18,7 @@ export function PolicyEditor({ policy, canEdit }: { policy: Policy; canEdit: boo
     <div className="rounded-xl border border-stone-200 bg-white p-5">
       <div className="flex items-center justify-between">
         <h3 className="font-medium">{policy.title}</h3>
-        <span className="text-xs text-stone-400">Updated {new Date(policy.updated_at).toLocaleDateString()}</span>
+        <span className="text-xs text-stone-400">{t({ en: 'Updated', pt: 'Atualizada em' })} {new Date(policy.updated_at).toLocaleDateString(LOCALE[lang])}</span>
       </div>
       <textarea
         value={body}
@@ -31,17 +34,17 @@ export function PolicyEditor({ policy, canEdit }: { policy: Policy; canEdit: boo
             onClick={() =>
               start(async () => {
                 const res = await updatePolicy(policy.id, body);
-                setMessage(res.error ?? 'Saved. New tickets use this text.');
+                setMessage(res.error ?? t({ en: 'Saved. New tickets use this text.', pt: 'Salvo. As próximas mensagens usam este texto.' }));
               })
             }
             className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
           >
-            Save
+            {t({ en: 'Save', pt: 'Salvar' })}
           </button>
           {message && <span className="text-sm text-stone-600">{message}</span>}
         </div>
       ) : (
-        <p className="mt-2 text-xs text-stone-400">Read only: only brand admins can change policies.</p>
+        <p className="mt-2 text-xs text-stone-400">{t({ en: 'Read only: only brand admins can change policies.', pt: 'Somente leitura: só admins da marca mudam as políticas.' })}</p>
       )}
     </div>
   );
